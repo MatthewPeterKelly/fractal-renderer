@@ -45,19 +45,16 @@ pub fn maybe_date_time_string(enable: bool) -> Option<String> {
     }
 }
 
+/// Write pretty-printed JSON, panicking if serialization or writing fails.
 pub fn serialize_to_json_or_panic<T>(filename: std::path::PathBuf, data: &T)
 where
     T: Serialize + Debug,
 {
-    let serialized_data = serde_json::to_string(data)
-        .unwrap_or_else(|_| panic!("ERROR:  Unable to serialize data: {:?}", data));
-    write_file_or_panic(filename, &serialized_data);
+    write_file_or_panic(filename, &to_pretty_json_or_panic(data));
 }
 
 /// Serialize `data` to pretty-printed JSON, panicking with a descriptive
-/// message on failure. Mirrors `serialize_to_json_or_panic`'s policy, but
-/// returns the string (for callers that wrap the value first) and uses the
-/// human-readable multi-line layout suited to reloadable snapshot files.
+/// message on failure.
 pub fn to_pretty_json_or_panic<T>(data: &T) -> String
 where
     T: Serialize + Debug,

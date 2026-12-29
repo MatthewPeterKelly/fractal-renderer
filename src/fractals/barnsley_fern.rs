@@ -1,6 +1,7 @@
 use crate::core::chaos_game::{ColoredPoint, chaos_game_render};
 use crate::core::file_io::{FilePrefix, serialize_to_json_or_panic};
 use crate::core::image_utils::{FitImage, ViewRectangle};
+use crate::fractals::common::FractalParams;
 use rand::distributions::{Distribution, Uniform};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
@@ -136,7 +137,10 @@ pub fn render_barnsley_fern(
         }
     };
 
-    serialize_to_json_or_panic(file_prefix.full_path_with_suffix(".json"), &params);
+    serialize_to_json_or_panic(
+        file_prefix.full_path_with_suffix(".json"),
+        &FractalParams::BarnsleyFern(Box::new(params.clone())),
+    );
 
     chaos_game_render(
         image::Rgb(params.background_color_rgb),
