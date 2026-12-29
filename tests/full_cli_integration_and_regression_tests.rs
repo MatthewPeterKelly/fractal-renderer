@@ -1,5 +1,6 @@
 use std::process::Command;
 
+use fractal_renderer::fractals::common::FractalParams;
 use image::io::Reader as ImageReader;
 use sha2::{Digest, Sha256};
 
@@ -46,10 +47,22 @@ fn run_cargo_release_with_two_args(one: &str, two: &str) {
     run_command("cargo", &["run", "--release", "--", one, two]);
 }
 
+// Parse both files as the CLI does so that e.g. 0 and 0.0 compare equally.
+fn read_render_params(path: &str) -> serde_json::Value {
+    let json = std::fs::read_to_string(path).unwrap();
+    let params: FractalParams = serde_json::from_str(&json)
+        .unwrap_or_else(|err| panic!("Unable to load {path} as FractalParams: {err}"));
+    serde_json::to_value(params).unwrap()
+}
+
 fn render_image_and_verify_file_hash(test_param_file_name_base: &str, expected_hash: &str) -> bool {
-    run_cargo_release_with_two_args(
-        "render",
-        &format!("./tests/param_files/{}.json", test_param_file_name_base),
+    let input_path = format!("./tests/param_files/{test_param_file_name_base}.json");
+    let output_path = format!("out/render/{test_param_file_name_base}.json");
+    run_cargo_release_with_two_args("render", &input_path);
+    assert_eq!(
+        read_render_params(&output_path),
+        read_render_params(&input_path),
+        "Exported parameters changed for {test_param_file_name_base}"
     );
     let image_file_path = format!("out/render/{}.png", test_param_file_name_base);
     match check_image_file_hash(&image_file_path, expected_hash) {
