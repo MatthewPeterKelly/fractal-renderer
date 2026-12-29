@@ -1,4 +1,4 @@
-//! Benchmark for the fractal rendering pipeline. Runs `RenderingPipeline::render`
+//! Benchmarks for RK4 and the fractal rendering pipeline. Runs `RenderingPipeline::render`
 //! end-to-end (compute_raw_field → populate_histograms → CDF rebuild →
 //! refresh_cache → colorize_collapse_unified) at the user's full sampling
 //! level on a representative Mandelbrot example.
@@ -7,10 +7,28 @@ use egui::{Color32, ColorImage};
 use fractal_renderer::{
     core::{
         image_utils::{Renderable, field_upsample_factor},
+        ode_solvers::{rk4_method_step, rk4_simulate},
         render_pipeline::RenderingPipeline,
     },
-    fractals::mandelbrot::MandelbrotParams,
+    fractals::{
+        driven_damped_pendulum::driven_damped_pendulum_dynamics, mandelbrot::MandelbrotParams,
+    },
 };
+use nalgebra::Vector2;
+use std::f64::consts::TAU;
+
+fn run_rk4_benchmarks(c: &mut Criterion) {
+    let state = Vector2::new(1.0, 0.0);
+    let n_steps = 200;
+    let dt = TAU / n_steps as f64;
+    let dynamics = &driven_damped_pendulum_dynamics;
+    c.bench_function("rk4/pendulum_step", |b| {
+        b.iter(|| rk4_method_step(dt, black_box(0.0), black_box(state), dynamics));
+    });
+    c.bench_function("rk4/pendulum_period", |b| {
+        b.iter(|| rk4_simulate(0.0, TAU, n_steps, black_box(state), dynamics));
+    });
+}
 
 fn run_pipeline_render_benchmark(c: &mut Criterion, path: &str) {
     let mandelbrot_params: MandelbrotParams =
@@ -41,6 +59,7 @@ fn run_pipeline_render_benchmark(c: &mut Criterion, path: &str) {
 }
 
 fn benchmark(c: &mut Criterion) {
+    run_rk4_benchmarks(c);
     run_pipeline_render_benchmark(c, "benches/mandelbrot_ice_fracture.json");
     run_pipeline_render_benchmark(c, "benches/mandelbrot_default.json");
 }
